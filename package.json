@@ -1,0 +1,34 @@
+{
+  "name": "can-you-watch-him-for-a-sec",
+  "version": "1.0.0",
+  "description": "A 30-second physics toy-box game: keep Jax, a stretchy stuffed bonobo, out of trouble until Grandma is back.",
+  "scripts": {
+    "start": "vite --open",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5175",
+    "test": "node test/rules.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/gochi-hand": "^5.3.1",
+    "n8ao": "^2.1.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.5"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "overrides": {
+    "postprocessing": {
+      "three": "$three"
+    }
+  }
+}

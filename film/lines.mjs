@@ -1,0 +1,1 @@
+export default {hi:"Hi! I'm Jax. Watch this!",banana:"Mmm. Banana. Best thing in the whole wide world.",king:"I am the king of the jungle!",ow:"Ow. Who threw that?",woo:"Woo hoo! Look at me go!",meant:"I totally meant to do that.",down:"Hey! Put me down! Woah, woah, woah!",bye:"So, what adventure are we going on?"};

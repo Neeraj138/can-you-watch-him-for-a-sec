@@ -1,0 +1,1 @@
+export default async(p,shot)=>{ await p.addStyleTag({content:'#load{display:none!important}'}); await p.evaluate(()=>{document.body.classList.add('bare');adv(1.5);view(.25,.95,.55,.07,.87,.05,20)}); await shot('fur'); await p.evaluate(()=>{J.jax.fur.visible=false}); await shot('nofur'); };

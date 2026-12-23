@@ -1,0 +1,25 @@
+// Everything between the scene and the screen, built so each pixel is only paid for once.
+import * as THREE from 'three'; import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'; import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+// Scene -> one smooth-edged buffer -> glow -> a single finishing step that does glow + film colours + grade straight onto the screen.
+export class Picture{
+  constructor(rd,scene,cam){ this.rd=rd; this.scene=scene; this.cam=cam; const rt=this.rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:2,resolveDepthBuffer:false,stencilBuffer:false});
+    const b=this.bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.08,.5,.92),h=b.materialHighPassFilter; h.fragmentShader=h.fragmentShader.replace('texture2D( tDiffuse, vUv )','clamp(texture2D( tDiffuse, vUv ),0.,2.5)'); this.glow=true;
+    this.last=new THREE.RawShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:rt.texture},tB:{value:b.renderTargetsHorizontal[0].texture},kB:{value:1},toneMappingExposure:{value:1}},vertexShader:'precision highp float;attribute vec3 position;attribute vec2 uv;varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform sampler2D tD,tB;uniform float kB;
+#include <tonemapping_pars_fragment>
+#include <colorspace_pars_fragment>
+void main(){ vec3 c=texture2D(tD,u).rgb; if(kB>0.) c+=texture2D(tB,u).rgb*kB; c=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb; float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.05); vec2 d=u-.5; c*=1.-dot(d,d)*.42; gl_FragColor=vec4(c,1.); }`}); this.q=new FullScreenQuad(); }
+  setSize(w,h){ this.rt.setSize(w,h); this.bloom.setSize(w/2,h/2); }
+  set samples(n){ this.rt.samples=n; this.rt.dispose(); }
+  render(){ const {rd,bloom:b,q}=this; rd.setRenderTarget(this.rt); rd.render(this.scene,this.cam); const ac=rd.autoClear; rd.autoClear=false;
+    if(this.glow){ const go=(m,t)=>{ q.material=m; rd.setRenderTarget(t); q.render(rd); }; b.highPassUniforms.tDiffuse.value=this.rt.texture; b.highPassUniforms.luminosityThreshold.value=b.threshold; go(b.materialHighPassFilter,b.renderTargetBright); let src=b.renderTargetBright; for(let i=0;i<b.nMips;i++){ const m=b.separableBlurMaterials[i],u=m.uniforms; u.colorTexture.value=src.texture; u.direction.value=UnrealBloomPass.BlurDirectionX; go(m,b.renderTargetsHorizontal[i]); u.colorTexture.value=b.renderTargetsHorizontal[i].texture; u.direction.value=UnrealBloomPass.BlurDirectionY; go(m,b.renderTargetsVertical[i]); src=b.renderTargetsVertical[i]; } const c=b.compositeMaterial.uniforms; c.bloomStrength.value=b.strength; c.bloomRadius.value=b.radius; go(b.compositeMaterial,b.renderTargetsHorizontal[0]); }
+    this.last.uniforms.kB.value=this.glow?1:0; this.last.uniforms.toneMappingExposure.value=rd.toneMappingExposure; q.material=this.last; rd.setRenderTarget(null); q.render(rd); rd.autoClear=ac; this.after?.(); }
+}
+// Sun shadows in two layers. STILL (trees, plants, rocks) is drawn once and kept; every frame it is copied and only what MOVES is drawn on top.
+export const STILL=1,MOVES=2;
+export class SunShadow{
+  constructor(rd,sun,SD,texel,N,slack){ Object.assign(this,{rd,sun,SD,texel,N,slack,anchor:null,dirty:true,redraws:0}); const s=sun.shadow,w=texel*N/2; s.mapSize.set(N,N); Object.assign(s.camera,{left:-w,right:w,top:w,bottom:-w,near:1,far:34}); s.camera.updateProjectionMatrix(); const mk=()=>{ const t=new THREE.WebGLRenderTarget(N,N,{format:THREE.RedFormat,generateMipmaps:false}),d=t.depthTexture=new THREE.DepthTexture(N,N,THREE.UnsignedIntType); d.format=THREE.DepthFormat; d.compareFunction=THREE.LessEqualCompare; d.minFilter=d.magFilter=THREE.LinearFilter; return t; }; this.still=mk(); this.live=mk(); s.map=this.live;
+    this.r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),SD).normalize(); this.u=new THREE.Vector3().crossVectors(SD,this.r); const sm=rd.shadowMap,draw=sm.render.bind(sm),L=s.camera.layers,gl=rd.getContext();
+    sm.render=(lights,scene,cam)=>{ if(!lights.length||!sm.enabled) return; if(this.dirty){ L.mask=1<<STILL; s.map=this.still; draw(lights,scene,cam); this.dirty=false; this.redraws++; } L.mask=1<<MOVES; s.map=this.live; const clear=rd.clear; rd.clear=()=>{ rd.state.bindFramebuffer(gl.READ_FRAMEBUFFER,rd.properties.get(this.still).__webglFramebuffer); gl.blitFramebuffer(0,0,N,N,0,0,N,N,gl.DEPTH_BUFFER_BIT,gl.NEAREST); rd.state.bindFramebuffer(gl.READ_FRAMEBUFFER,null); }; try{ draw(lights,scene,cam); }finally{ rd.clear=clear; } }; }
+  // the lit area only moves when Jax nears its edge, and always by whole texels, so shadow edges never shimmer
+  follow(c){ const a=c.dot(this.r),b=c.dot(this.u),A=this.anchor; if(A&&Math.max(Math.abs(a-A[0]),Math.abs(b-A[1]))<this.slack) return; const t=this.texel,x=Math.round(a/t)*t,y=Math.round(b/t)*t; this.anchor=[x,y]; this.sun.target.position.copy(this.r).multiplyScalar(x).addScaledVector(this.u,y).addScaledVector(this.SD,c.dot(this.SD)); this.sun.position.copy(this.sun.target.position).addScaledVector(this.SD,17); this.dirty=true; }
+}

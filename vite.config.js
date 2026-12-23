@@ -1,0 +1,7 @@
+import {defineConfig,loadEnv} from 'vite'; import {spawn} from 'node:child_process'; import {existsSync} from 'node:fs'; import {resolve} from 'node:path';
+// Jax's live voice is optional. It needs a Python with Kokoro: JAX_PYTHON (in the shell or .env.local), else ./.venv
+const win=process.platform==='win32',py=loadEnv('',process.cwd(),'JAX_').JAX_PYTHON||resolve(win?'.venv/Scripts/python.exe':'.venv/bin/python');
+// It only starts the first time somebody types a line for him, so the game itself never pays for it.
+let child; const start=()=>{ if(child||!existsSync(py)) return; child=spawn(py,['voice/server.py'],{stdio:['ignore','inherit','ignore'],env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}}); child.on('exit',()=>child=null); };
+const voice={name:'jax-voice',configureServer(s){ if(!existsSync(py)) console.log('Kokoro not found: Jax only has his recorded lines'); s.middlewares.use('/api/wake',(q,r)=>{ start(); r.end('ok'); }); s.middlewares.use((q,r,n)=>{ if(q.url.startsWith('/api/say')) start(); n(); }); const end=()=>child?.kill(); s.httpServer?.once('close',end); process.once('exit',end); for(const k of ['SIGINT','SIGTERM']) process.once(k,()=>{end();process.exit()}); }};
+export default defineConfig({plugins:[voice],server:{host:'127.0.0.1',port:5175,proxy:{'/api/say':{target:'http://127.0.0.1:8123',rewrite:()=>'/'}}},build:{chunkSizeWarningLimit:4000,rollupOptions:{input:{main:'index.html',jungle:'jungle.html'}}}});
