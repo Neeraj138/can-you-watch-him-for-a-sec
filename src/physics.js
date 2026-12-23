@@ -3,8 +3,8 @@ export {RAPIER}; const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quat
 export const G={STATIC:1,PROP:2,CAPS:4,LIMB:8}; export const grp=(m,f)=>((m<<16)|f)>>>0; export const DT=1/120;
 export async function makeWorld(){ await RAPIER.init(); const w=new RAPIER.World({x:0,y:-9.81,z:0}); w.timestep=DT; w.integrationParameters.numSolverIterations=8; return w; }
 // one rigid body per stuffed section: [bone, end point bone or offset, radius, mass, parent, stiffness, damping]
-const SEG=[['hips','spine',.100,2.2,null,0,0],['chest','neck',.098,2.6,'hips',5,.35],['head',null,.115,1.7,'chest',2.2,.12],
- ...['L','R'].flatMap(s=>[['arm'+s,'fore'+s,.048,.55,'chest',.42,.026],['fore'+s,'hand'+s,.043,.6,'arm'+s,.30,.018],['leg'+s,'shin'+s,.060,.85,'hips',.62,.04],['shin'+s,'foot'+s,.050,.8,'leg'+s,.42,.028]])];
+const SEG=[['hips','spine',.100,2.2,null,0,0],['chest','neck',.098,2.6,'hips',3.4,.26],['head',null,.115,1.7,'chest',1.4,.085],
+ ...['L','R'].flatMap(s=>[['arm'+s,'fore'+s,.048,.55,'chest',.24,.018],['fore'+s,'hand'+s,.043,.6,'arm'+s,.17,.012],['leg'+s,'shin'+s,.060,.85,'hips',.38,.028],['shin'+s,'foot'+s,.050,.8,'leg'+s,.25,.020]])];
 export class Doll{
   constructor(world,jax){ this.w=world; this.j=jax; this.on=false; this.b={}; this.list=[]; const B=jax.bones; jax.root.updateMatrixWorld(true);
     const wp=n=>jax.restPos[n].clone();

@@ -1,5 +1,5 @@
 // The rules: what a run is worth, what Jax calls you, and what he says. No graphics in here, so it can be tested on its own.
-export const VERSION=1, RUN=30;
+export const VERSION=2, RUN=30;
 // Every run is a list of things that really happened: {t, k, ...details}. Nothing is scored or said that is not in the list.
 const has=(e,k,f)=>e.some(x=>x.k===k&&(!f||f(x))), all=(e,k,f)=>e.filter(x=>x.k===k&&(!f||f(x))), last=a=>a.length?a[a.length-1].t:0;
 export const DELIGHTS={ride:'a ride',swing:'a swing',bounce:'a big bounce',ramp:'the ramp',flip:'a flip',fan:'the ceiling fan',cosy:'a cosy sit',slide:'a slide'};

@@ -74,7 +74,7 @@ Stop it with Ctrl+C once it prints "Jax voice on 8123". From then on `npm start`
 - `src/play/game.js` main loop, camera, controls and screens. `ui.css` is the look.
 - `src/play/hero.js` stretchy arms, flop, hug and rides. `scen.js` the three predicaments. `stage.js` the room and everything in it.
 - `src/play/verdict.js` scoring, titles, setups and links. `card.js` postcards and the scrapbook. `record.js` replays.
-- `src/play/sound.js` every sound effect, made in code. `render.js` drawing and shadows.
+- `src/play/sound.js` every sound effect, made in code. `render.js` drawing and shadows. `squeeze.js` packs the pictures for the graphics card while loading.
 - `src/jax.js`, `src/physics.js` Jax himself, shared with the forest (`src/jungle.js`, `src/main.js`).
 - `public/` models, textures and recorded lines. `film/` scripts that film the forest.
 
